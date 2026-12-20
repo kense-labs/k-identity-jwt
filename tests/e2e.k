@@ -1,5 +1,7 @@
 import std;
 import identity_jwt from "..";
+import identity_jwt.internal.jwt_json;
+import identity_jwt.internal.jwt_radix;
 fn main() {
     let issuer = "https://kubernetes.default.svc.cluster.local";
     let subject = "system:serviceaccount:default:reader";
@@ -26,5 +28,24 @@ fn main() {
     assert(identity_jwt::verify_token(valid, "first", "ES256", ec, revoked, 100, result) == 8);
     assert(identity_jwt::verify_token(replacement, "next", "RS256", rsa, policy, 200, result) == 6);
     assert(identity_jwt::verify_token(replacement, "next", "RS256", rsa, policy, 199, result) == 0 && result.uid[..] == "u1");
-    assert(identity_jwt::jwt_diagnostic(8) == "revoked"); print("E2E OK");
+    assert(identity_jwt::jwt_diagnostic(8) == "revoked");
+    exercise_val_branches();
+    var rline = 0; var rcol = 0; var rout = str("");
+    assert(jwt_radix::decode("AA\r\n==", "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_", 6, 4, true, false, true, rout, rline, rcol) == 0 && rout[..] == "\0");
+    print("E2E OK");
+}
+fn exercise_val_branches() {
+    var vp = jwt_json::Pool { .. };
+    let rich = "{\"a\":null,\"b\":true,\"c\":false,\"d\":-7,\"e\":1.5,\"f\":1.0,\"g\":[],\"h\":[1,2],\"i\":{},\"s\":\"\\\"\\\\\\/\\b\\f\\n\\r\\t\\u0041\\u00e9\\u4e2d\\uD83D\\uDE00\"}";
+    let rid, rerr = jwt_json::parse_json(vp, rich);
+    assert(rid >= 0 && rerr.len == 0);
+    let bads = ["", "\"", "\"\\", "\"\\x\"", "\"\\u12\"", "\"\\uGGGG\"", "\"\x01\"", "{1}", "{\"a\"1}", "{\"a\":1", "{\"a\":1 2}", "{\"a\":@}", "[1", "[1 2]", "[@]", "-", "@", "1 2"];
+    for b in bads { let bid, berr = jwt_json::parse_json(vp, b); assert(bid < 0 && berr.len > 0); }
+    let dup_id, dup_err = jwt_json::parse_json(vp, "{\"a\":1,\"a\":2}"); assert(dup_id < 0 && dup_err.len > 0);
+    let ksp = jwt_json::intern(vp, "a"); jwt_json::obj_set_span(vp, rid, ksp, jwt_json::new_int(vp, 9));
+    let empty_sp = jwt_json::intern(vp, ""); assert(empty_sp.len == 0);
+    assert(jwt_json::as_str(vp, rid).len == 0 && jwt_json::as_str(vp, -1).len == 0);
+    let harr = jwt_json::obj_get(vp, rid, "h");
+    assert(jwt_json::arr_get(vp, harr, 1) >= 0 && jwt_json::arr_get(vp, harr, 99) == -1 && jwt_json::arr_get(vp, -1, 0) == -1);
+    assert(jwt_json::obj_get(vp, -1, "a") == -1);
 }

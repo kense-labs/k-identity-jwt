@@ -1,6 +1,6 @@
 package {
     name = "identity_jwt"
-    version = "0.2.0"
+    version = "0.2.1"
     license = "MIT"
     edition = "2026"
     description = "K0483 K 令牌验证 (网络服务 / 身份与授权)"

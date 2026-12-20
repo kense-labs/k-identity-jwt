@@ -48,21 +48,11 @@ fn init(key: PublicKey&, encoded: const u8[:]) -> i64 {
     if jwt_ecmod::cmp(square(f, b), rhs, 8) != 0 { return 1; }
     key = PublicKey { point: Point { x: a, y: b, z: f.one }, active: true }; return 0;
 }
-fn integer(s: const u8[:], p: i64&, value: jwt_ecmod::Num&) -> bool {
-    if s.len - p < 3 || s[p] != 2 { return false; } let size = s[p + 1] as i64; p += 2;
-    if size < 1 || size > 33 || size > s.len - p || s[p] >= 128 { return false; }
-    let end = p + size; if s[p] == 0 && size > 1 { if s[p + 1] < 128 { return false; } p += 1; }
-    if end - p > 32 { return false; } value = jwt_ecmod::load(s[p..end]); p = end; return true;
-}
 fn verify_ecdsa(key: const PublicKey&, algorithm: const u8[:], message: const u8[:], signature: const u8[:]) -> i64 {
     if !key.active { return 1; }
-    var r = jwt_ecmod::Num { .. }; var s = jwt_ecmod::Num { .. };
-    if algorithm == "ES256" {
-        if signature.len != 64 { return 3; } r = jwt_ecmod::load(signature[0..32]); s = jwt_ecmod::load(signature[32..]);
-    } else if algorithm == "ECDSA-P256-SHA256-DER" {
-        if signature.len < 8 || signature.len > 72 || signature[0] != 48 || signature[1] != signature.len - 2 { return 3; }
-        var p = 2; if !integer(signature, p, r) || !integer(signature, p, s) || p != signature.len { return 3; }
-    } else { return 2; }
+    if algorithm != "ES256" { return 2; }
+    if signature.len != 64 { return 3; }
+    let r = jwt_ecmod::load(signature[0..32]); let s = jwt_ecmod::load(signature[32..]);
     let n = order(); if jwt_ecmod::zero(r, 8) || jwt_ecmod::zero(s, 8) || jwt_ecmod::cmp(r, n.modulus, 8) >= 0 || jwt_ecmod::cmp(s, n.modulus, 8) >= 0 { return 3; }
     let hash = jwt_sha::sha256(message); var z = jwt_ecmod::load(hash);
     if jwt_ecmod::cmp(z, n.modulus, 8) >= 0 { z = jwt_ecmod::sub_raw(z, n.modulus, 8); }
