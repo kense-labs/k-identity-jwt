@@ -4,15 +4,15 @@ import .jwt_ecmod;
 import .jwt_sha;
 struct Point { x: jwt_ecmod::Num = jwt_ecmod::Num { .. }, y: jwt_ecmod::Num = jwt_ecmod::Num { .. }, z: jwt_ecmod::Num = jwt_ecmod::Num { .. } }
 struct PublicKey { point: Point = Point { .. }, active: bool = false }
-fn ecdsa_diagnostic(rc: i64) -> const u8[:] { if rc == 0 { return "ok"; } if rc == 1 { return "invalid P-256 public key"; } if rc == 2 { return "unsupported algorithm"; } if rc == 3 { return "invalid signature encoding"; } return "signature mismatch"; }
-fn prime() -> jwt_ecmod::Field { return jwt_ecmod::field("\xff\xff\xff\xff\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff"); }
-fn order() -> jwt_ecmod::Field { return jwt_ecmod::field("\xff\xff\xff\xff\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xbc\xe6\xfa\xad\xa7\x17\x9e\x84\xf3\xb9\xca\xc2\xfc\x63\x25\x51"); }
-fn base(f: const jwt_ecmod::Field&) -> Point {
+inline fn ecdsa_diagnostic(rc: i64) -> const u8[:] { if rc == 0 { return "ok"; } if rc == 1 { return "invalid P-256 public key"; } if rc == 2 { return "unsupported algorithm"; } if rc == 3 { return "invalid signature encoding"; } return "signature mismatch"; }
+inline fn prime() -> jwt_ecmod::Field { return jwt_ecmod::field("\xff\xff\xff\xff\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff"); }
+inline fn order() -> jwt_ecmod::Field { return jwt_ecmod::field("\xff\xff\xff\xff\x00\x00\x00\x00\xff\xff\xff\xff\xff\xff\xff\xff\xbc\xe6\xfa\xad\xa7\x17\x9e\x84\xf3\xb9\xca\xc2\xfc\x63\x25\x51"); }
+inline fn base(f: const jwt_ecmod::Field&) -> Point {
     return Point { x: jwt_ecmod::enter(f, jwt_ecmod::load("\x6b\x17\xd1\xf2\xe1\x2c\x42\x47\xf8\xbc\xe6\xe5\x63\xa4\x40\xf2\x77\x03\x7d\x81\x2d\xeb\x33\xa0\xf4\xa1\x39\x45\xd8\x98\xc2\x96")), y: jwt_ecmod::enter(f, jwt_ecmod::load("\x4f\xe3\x42\xe2\xfe\x1a\x7f\x9b\x8e\xe7\xeb\x4a\x7c\x0f\x9e\x16\x2b\xce\x33\x57\x6b\x31\x5e\xce\xcb\xb6\x40\x68\x37\xbf\x51\xf5")), z: f.one };
 }
-fn twice(f: const jwt_ecmod::Field&, a: jwt_ecmod::Num) -> jwt_ecmod::Num { return jwt_ecmod::add(f, a, a); }
-fn square(f: const jwt_ecmod::Field&, a: jwt_ecmod::Num) -> jwt_ecmod::Num { return jwt_ecmod::mul(f, a, a); }
-fn inverse(f: const jwt_ecmod::Field&, a: jwt_ecmod::Num) -> jwt_ecmod::Num {
+inline fn twice(f: const jwt_ecmod::Field&, a: jwt_ecmod::Num) -> jwt_ecmod::Num { return jwt_ecmod::add(f, a, a); }
+inline fn square(f: const jwt_ecmod::Field&, a: jwt_ecmod::Num) -> jwt_ecmod::Num { return jwt_ecmod::mul(f, a, a); }
+inline fn inverse(f: const jwt_ecmod::Field&, a: jwt_ecmod::Num) -> jwt_ecmod::Num {
     let exp = jwt_ecmod::sub_raw(f.modulus, jwt_ecmod::small(2), 8); return jwt_ecmod::power(f, a, exp, 256);
 }
 // Jacobian point doubling for a = -3.
@@ -38,7 +38,7 @@ fn plus(f: const jwt_ecmod::Field&, p: Point, q: Point) -> Point {
     let y = jwt_ecmod::sub(f, jwt_ecmod::mul(f, r, jwt_ecmod::sub(f, v, x)), jwt_ecmod::mul(f, p.y, hhh));
     return Point { x: x, y: y, z: jwt_ecmod::mul(f, p.z, h) };
 }
-fn release(key: PublicKey&) { key = PublicKey { .. }; }
+inline fn release(key: PublicKey&) { key = PublicKey { .. }; }
 fn init(key: PublicKey&, encoded: const u8[:]) -> i64 {
     if encoded.len != 65 || encoded[0] != 4 { return 1; }
     let f = prime(); let x = jwt_ecmod::load(encoded[1..33]); let y = jwt_ecmod::load(encoded[33..]);

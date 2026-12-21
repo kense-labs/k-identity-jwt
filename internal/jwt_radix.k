@@ -1,6 +1,6 @@
 namespace jwt_radix;
 import std;
-fn message(rc: i64) -> const u8[:] { if rc == 0 { return "ok"; } if rc == 1 { return "invalid character"; } if rc == 2 { return "invalid length or padding"; } if rc == 3 { return "nonzero tail bits"; } return "invalid options"; }
+inline fn message(rc: i64) -> const u8[:] { if rc == 0 { return "ok"; } if rc == 1 { return "invalid character"; } if rc == 2 { return "invalid length or padding"; } if rc == 3 { return "nonzero tail bits"; } return "invalid options"; }
 fn encode(src: const u8[:], alphabet: const u8[:], width: i64, quantum: i64, padded: bool, out: u8[>..]&) {
     let start = out.len; var bits = 0; var v = 0;
     for c in src {

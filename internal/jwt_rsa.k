@@ -3,8 +3,8 @@ import std;
 import .jwt_rsamod;
 import .jwt_sha;
 struct PublicKey { n: jwt_rsamod::Field = jwt_rsamod::Field { n: 0, modulus: jwt_rsamod::Num { .. }, inv: 0, one: jwt_rsamod::Num { .. } }, exponent: u32 = 0 }
-fn rsa_diagnostic(rc: i64) -> const u8[:] { if rc == 0 { return "ok"; } if rc == 1 { return "invalid public key"; } if rc == 2 { return "unsupported algorithm"; } if rc == 3 { return "invalid signature encoding"; } return "signature mismatch"; }
-fn release(key: PublicKey&) { key = PublicKey { .. }; }
+inline fn rsa_diagnostic(rc: i64) -> const u8[:] { if rc == 0 { return "ok"; } if rc == 1 { return "invalid public key"; } if rc == 2 { return "unsupported algorithm"; } if rc == 3 { return "invalid signature encoding"; } return "signature mismatch"; }
+inline fn release(key: PublicKey&) { key = PublicKey { .. }; }
 fn init(key: PublicKey&, modulus: const u8[:], exponent: u32) -> i64 {
     if modulus.len != 256 && modulus.len != 384 && modulus.len != 512 { return 1; }
     if modulus[0] < 128 || (modulus[modulus.len - 1] & 1) == 0 || exponent < 3 || (exponent & 1) == 0 { return 1; }

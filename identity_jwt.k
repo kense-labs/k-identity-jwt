@@ -23,7 +23,7 @@ fn unpack(s: const u8[:], out: u8[>..]&) -> bool {
 struct Policy { issuer: u8[..512] = "", audience: u8[..512] = "", subject: u8[..253] = "", uid: u8[..128] = "", revoked: bool = false, }
 struct Header { kid: u8[..128] = "", alg: u8[..5] = "", }
 struct Identity { subject: u8[..253] = "", uid: u8[..128] = "", expires: i64 = 0, }
-fn jwt_diagnostic(rc: i64) -> const u8[:] {
+inline fn jwt_diagnostic(rc: i64) -> const u8[:] {
     if rc == 0 { return "ok"; } if rc == 1 { return "invalid compact token"; } if rc == 2 { return "unsupported header"; } if rc == 3 { return "untrusted signing key"; } if rc == 4 { return "signature mismatch"; } if rc == 5 { return "invalid issuer or audience"; } if rc == 6 { return "outside validity interval"; } if rc == 7 { return "unknown service account"; } return "revoked";
 }
 // This is an untrusted routing hint until verify_token succeeds.
